@@ -8,6 +8,10 @@
 
 Windows desktop client for real-time Chinese subtitle detection and progressive masking (single-file `SubVeil.exe` + `best.onnx`).
 
+<p align="center">
+  <img src="../docs/assets/ui-preview.png" alt="SubVeil Desktop UI" width="340" />
+</p>
+
 ## Features
 
 * **Two-file portable deployment**: Place `SubVeil.exe` and `best.onnx` in the same folder and launch directly (auto-loads `best.onnx`).

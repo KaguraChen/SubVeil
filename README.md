@@ -7,6 +7,24 @@
 
 ---
 
+## 效果展示
+
+### 1. 双语动漫实时遮挡（仅遮中文 · 保留日文字幕）
+
+![双语动漫实时毛玻璃遮挡效果对比](docs/assets/demo-bilingual-anime.jpg)
+
+### 2. 逐字渐出字幕流式跟随（视觉小说 / 剧情视频）
+
+![逐字渐出字幕流式跟随效果](docs/assets/demo-progressive-pjsk.jpg)
+
+### 3. Windows 桌面端控制面板
+
+<p align="center">
+  <img src="docs/assets/ui-preview.png" alt="SubVeil Windows 桌面端界面" width="360" />
+</p>
+
+---
+
 ## 项目简介
 
 **SubVeil** 用于在看番、看电影或观看视觉小说/剧情视频时，实时自动检测屏幕底部的**中文字幕**并进行动态遮挡，帮助你把注意力从阅读中文翻译转回外语听力训练。
@@ -38,6 +56,7 @@
 SubVeil/
 ├── README.md              # 简体中文说明文档（默认）
 ├── README_en.md           # English documentation
+├── docs/assets/           # 效果对比图与界面预览图
 ├── data/                  # 数据集存放目录（已由 Git 忽略，详见 data/README.md）
 ├── training/              # 模型训练、评估、ONNX 导出与离线流式视频推理
 │   ├── configs/           # YAML 训练超参配置
@@ -56,6 +75,13 @@ SubVeil/
 
 ## 快速开始
 
-1. **直接运行桌面端**：参考 [desktop/README.md](desktop/README.md)，将编译好的 `SubVeil.exe` 与 `best.onnx` 放在同一目录双击启动。
-2. **准备自定义数据集**：参考 [data/README.md](data/README.md)。
-3. **自行训练与导出模型**：参考 [training/README.md](training/README.md)。
+1. **直接下载使用（推荐）**：前往 [Releases](https://github.com/KaguraChen/SubVeil/releases) 下载压缩包（内含 `SubVeil.exe` 与 `best.onnx`），解压到同一目录后双击 `SubVeil.exe` 即可运行（Windows 需安装 [.NET 7 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/7.0)）。
+2. **从源码编译桌面端**：参考 [desktop/README.md](desktop/README.md)。
+3. **准备自定义数据集**：参考 [data/README.md](data/README.md)。
+4. **自行训练与导出模型**：参考 [training/README.md](training/README.md)。
+
+---
+
+## 致谢
+
+本项目的数据处理、模型训练调优、流式跟踪算法与 Windows 桌面客户端开发过程均由 **Gemini** 协助完成。

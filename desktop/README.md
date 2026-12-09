@@ -8,6 +8,10 @@
 
 Windows 桌面端实时中文字幕检测与渐进遮挡工具（单文件 `SubVeil.exe` + `best.onnx` 模型文件即可运行）。
 
+<p align="center">
+  <img src="../docs/assets/ui-preview.png" alt="SubVeil 桌面端界面" width="340" />
+</p>
+
 ## 核心特性
 
 * **极简双文件运行**：只需将 `SubVeil.exe` 与 `best.onnx` 放在同一目录即可双击运行（自动识别加载模型）。

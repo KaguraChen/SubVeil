@@ -7,6 +7,24 @@
 
 ---
 
+## Preview
+
+### 1. Bilingual Anime Real-Time Masking (Chinese Masked · Japanese Preserved)
+
+![Bilingual anime frosted blur masking comparison](docs/assets/demo-bilingual-anime.jpg)
+
+### 2. Progressive Typewriter Subtitle Tracking (Visual Novels / Story Videos)
+
+![Progressive subtitle masking sequence](docs/assets/demo-progressive-pjsk.jpg)
+
+### 3. Windows Desktop Control Panel
+
+<p align="center">
+  <img src="docs/assets/ui-preview.png" alt="SubVeil Windows Desktop UI" width="360" />
+</p>
+
+---
+
 ## Overview
 
 **SubVeil** automatically detects and masks Chinese subtitles on screen in real time while watching anime, movies, or visual novels — helping you train foreign-language listening without being distracted by native-language translations.
@@ -38,6 +56,7 @@ Trained `YOLO11n` across 93 distinct video sources (70 anime + 23 progressive vi
 SubVeil/
 ├── README.md              # Simplified Chinese documentation (default)
 ├── README_en.md           # English documentation
+├── docs/assets/           # Demo comparisons & UI preview screenshots
 ├── data/                  # Local dataset storage (ignored by Git; see data/README_en.md)
 ├── training/              # Training, evaluation, ONNX export & offline streaming video inference
 │   ├── configs/           # YAML training configurations
@@ -56,6 +75,13 @@ SubVeil/
 
 ## Quick Start
 
-1. **Run the Windows desktop client**: See [desktop/README_en.md](desktop/README_en.md) — place `SubVeil.exe` and `best.onnx` in the same folder and launch.
-2. **Prepare a custom dataset**: See [data/README_en.md](data/README_en.md).
-3. **Train & export the model**: See [training/README_en.md](training/README_en.md).
+1. **Download prebuilt release (recommended)**: Grab the latest archive from [Releases](https://github.com/KaguraChen/SubVeil/releases) (includes `SubVeil.exe` and `best.onnx`), extract both into the same folder, and launch `SubVeil.exe` (requires [.NET 7 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/7.0) on Windows).
+2. **Build desktop client from source**: See [desktop/README_en.md](desktop/README_en.md).
+3. **Prepare a custom dataset**: See [data/README_en.md](data/README_en.md).
+4. **Train & export the model**: See [training/README_en.md](training/README_en.md).
+
+---
+
+## Acknowledgements
+
+This project — including data preparation, model training, causal streaming tracking, and the Windows desktop client — was developed with assistance from **Gemini**.
