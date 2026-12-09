@@ -1,0 +1,49 @@
+# SubVeil YOLO11n training configuration for bottom-35% subtitle detection
+
+# Base model & dataset (paths are resolved relative to the repository root).
+# If the local checkpoint is missing, Ultralytics downloads it automatically by name.
+model: training/weights/yolo11n.pt
+data: data/dataset/dataset.yaml
+project: training/runs
+name: yolo11n_bottom35
+
+# Hardware & optimization
+device: "3"
+epochs: 120
+patience: 25
+batch: 48
+workers: 8
+optimizer: auto
+cos_lr: true
+amp: true
+seed: 42
+
+# Input geometry:
+# Horizontal 960px with rect=True preserves fine Chinese vs Japanese stroke details
+# across 1280x252 (16:9), 1280x280 (16:10), and 1280x336 (4:3) bottom crops.
+imgsz: 960
+rect: true
+
+# Subtitle-specific data augmentations:
+# IMPORTANT: Never flip horizontally or vertically; mirrored CJK glyphs break language cues.
+fliplr: 0.0
+flipud: 0.0
+degrees: 0.0
+shear: 0.0
+perspective: 0.0
+
+# Mild scale/translation/color jitter to generalize across resolutions, fonts, and lighting
+scale: 0.35
+translate: 0.10
+hsv_h: 0.015
+hsv_s: 0.40
+hsv_v: 0.40
+mosaic: 0.25
+close_mosaic: 15
+erasing: 0.10
+
+# Post-training ONNX export settings (static shape fits all three crop aspect ratios)
+export_onnx: true
+export_height: 256
+export_width: 960
+export_opset: 17
