@@ -1,35 +1,35 @@
-# SubVeil Desktop Client / 桌面端实时遮挡客户端
+# SubVeil 桌面端实时遮挡客户端
 
-[English](#english) | [简体中文](#简体中文)
-
----
-
-## English
-
-> Status: Planned (Phase 2 — to be implemented after model training and validation).
-
-### Planned Architecture
-
-1. **Low-latency Capture**: Windows Graphics Capture (WGC) capturing only the bottom 35% region of the screen or target window.
-2. **Self-Occlusion Prevention**: Transparent click-through overlay configured with `WDA_EXCLUDEFROMCAPTURE` so the detector always sees raw subtitles underneath the mask.
-3. **Fast Local Inference**: `ONNX Runtime` (DirectML / CUDA / CPU) running the exported `best.onnx` (`[1, 3, 256, 960]`).
-4. **Progressive Tracking & Smoothing**:
-   * Immediate expansion on newly appearing or progressively growing subtitles (with dynamic lookahead padding along the growth edge).
-   * Configurable cooldown before fading out to eliminate flicker.
-   * Global hotkey to temporarily peek under the mask.
+<p align="center">
+  <b>简体中文</b> | <a href="README_en.md">English</a>
+</p>
 
 ---
 
-## 简体中文
+Windows 桌面端实时中文字幕检测与渐进遮挡工具（单文件 `SubVeil.exe` + `best.onnx` 模型文件即可运行）。
 
-> 状态：规划中（第二阶段，待服务器端模型训练与效果验证完成后开发）。
+## 核心特性
 
-### 计划架构
+* **极简双文件运行**：只需将 `SubVeil.exe` 与 `best.onnx` 放在同一目录即可双击运行（自动识别加载模型）。
+* **DirectML GPU 硬件加速**：内置 ONNX Runtime DirectML 后端，支持 NVIDIA / AMD / Intel 显卡加速（RTX 3060 实测约 6~7 ms，显存占用约 167 MB），双显卡笔记本自动优先选用独立显卡，无 GPU 时自动回退 CPU。
+* **自定义检测帧率**：支持手动输入 `1~60` FPS 任意整数帧率（并附带 `5` / `15` / `30` FPS 快捷预设），实时生效。
+* **无闪烁 WGC 捕获与原生遮罩**：基于 Windows Graphics Capture（WGC + D3D11 底部 ROI 裁剪）与 `WDA_EXCLUDEFROMCAPTURE` 原生 Win32/GDI 遮罩窗口，截屏自动穿透遮罩本身，彻底消除自遮挡闪烁。
+* **三种遮罩外观**：
+  * **毛玻璃模糊**：基于底层真实画面像素做多尺度三通分离高斯近似模糊，彻底虚化文字同时自然融入番剧色调；
+  * **纯色遮罩**：支持多款低饱和深色色板、不透明度与圆角半径调节；
+  * **绿框调试**：实时查看检测框边界，便于微调效果。
+* **因果流式跟踪**：双阈值迟滞防误检跳框、基于像素变化检测的防闪烁保持、逐字渐出前瞻平滑、以及外文字幕（`other_sub`）防压行裁剪。
+* **便捷热键与系统托盘**：
+  * `Ctrl + Shift + H`：全局一键开始/停止遮挡；
+  * 按住 `Alt`（可在界面改选右 Alt / `` ` `` / `F8` / 鼠标中键）：松手前临时隐藏遮罩偷看字幕。
 
-1. **极低延迟截屏**：基于 Windows Graphics Capture (WGC)，仅截取屏幕或目标窗口底部 35% 区域。
-2. **防自我遮挡死循环**：置顶透明鼠标穿透遮罩窗口启用 `WDA_EXCLUDEFROMCAPTURE`，截屏自动透视底层原始字幕。
-3. **本地高速推理**：通过 `ONNX Runtime`（DirectML / CUDA / CPU）加载导出的 `best.onnx`（`[1, 3, 256, 960]`）。
-4. **流式跟随与防闪烁平滑**：
-   * 字幕新出现或逐字变宽时零延迟扩张，并在生长方向自动预留前瞻余量；
-   * 消失时延迟 200~300ms 平滑收回，杜绝闪烁；
-   * 支持全局快捷键临时隐藏遮罩，方便听不懂时快速偷看。
+## 从源码编译
+
+需要 Windows x64 环境下的 **.NET 7.0 SDK**：
+
+```powershell
+cd desktop
+.\build_release.ps1
+```
+
+构建产物输出在 `desktop/dist/SubVeil.exe`（已内嵌 ONNX Runtime、DirectML 与 WGC 组件，依赖 Windows .NET 7 Desktop Runtime）。

@@ -39,6 +39,14 @@ weights/
 wandb/
 mlruns/
 
+# Desktop build artifacts (.NET / C#)
+desktop/bin/
+desktop/obj/
+desktop/dist/
+*.exe
+*.dll
+*.pdb
+
 # Editors & OS
 .vscode/
 .idea/
