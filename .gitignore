@@ -1,0 +1,55 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Datasets & raw/output media (keep data/README.md only)
+data/dataset/
+data/video/
+data/video_out/
+data/*.zip
+data/*.tar
+data/*.tar.gz
+data/*.7z
+data/*.jpg
+data/*.jpeg
+data/*.png
+data/*.txt
+data/*.json
+*.mp4
+*.mkv
+*.avi
+*.flv
+*.mov
+
+# Model weights & training outputs
+*.pt
+*.pth
+*.onnx
+*.engine
+*.trt
+training/runs/
+runs/
+weights/
+wandb/
+mlruns/
+
+# Desktop build artifacts (.NET / C#)
+desktop/bin/
+desktop/obj/
+desktop/dist/
+*.exe
+*.dll
+*.pdb
+
+# Editors & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
