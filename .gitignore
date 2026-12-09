@@ -8,10 +8,12 @@ venv/
 .pytest_cache/
 .mypy_cache/
 
-# Datasets & raw media (keep data/README.md only)
+# Datasets & raw/output media (keep data/README.md only)
 data/dataset/
+data/video/
+data/video_out/
 data/*.zip
-data/*.ta
+data/*.tar
 data/*.tar.gz
 data/*.7z
 data/*.jpg
@@ -19,6 +21,11 @@ data/*.jpeg
 data/*.png
 data/*.txt
 data/*.json
+*.mp4
+*.mkv
+*.avi
+*.flv
+*.mov
 
 # Model weights & training outputs
 *.pt
