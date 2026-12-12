@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Frame -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.6"
+        android:pathData="M4.5,5.5 L19.5,5.5 A2,2 0 0,1 21.5,7.5 L21.5,16.5 A2,2 0 0,1 19.5,18.5 L4.5,18.5 A2,2 0 0,1 2.5,16.5 L2.5,7.5 A2,2 0 0,1 4.5,5.5 Z" />
+    <!-- Masked Chinese subtitle veil -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6.5,10.5 L17.5,10.5 A1.5,1.5 0 0,1 19,12 L19,12.5 A1.5,1.5 0 0,1 17.5,14 L6.5,14 A1.5,1.5 0 0,1 5,12.5 L5,12 A1.5,1.5 0 0,1 6.5,10.5 Z" />
+    <!-- Preserved foreign line -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.6"
+        android:pathData="M8.5,15.4 L15.5,15.4 A0.8,0.8 0 0,1 16.3,16.2 L16.3,16.2 A0.8,0.8 0 0,1 15.5,17 L8.5,17 A0.8,0.8 0 0,1 7.7,16.2 L7.7,16.2 A0.8,0.8 0 0,1 8.5,15.4 Z" />
+</vector>
