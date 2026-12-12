@@ -47,6 +47,19 @@ desktop/dist/
 *.dll
 *.pdb
 
+# Android build artifacts (Gradle / Kotlin)
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/dist/
+android/app/src/main/assets/*.onnx
+*.apk
+*.aab
+*.jks
+*.keystore
+
 # Editors & OS
 .vscode/
 .idea/

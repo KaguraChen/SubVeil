@@ -1,7 +1,7 @@
 # SubVeil
 
 <p align="center">
-  <b>Real-time Chinese subtitle detection &amp; progressive masking for foreign-language listening practice.</b><br/>
+  <b>Real-time Chinese subtitle detection &amp; progressive masking for foreign-language listening practice (Windows + Android).</b><br/>
   <a href="README.md">简体中文</a> | <b>English</b>
 </p>
 
@@ -33,13 +33,19 @@ Instead of static manual blur boxes or slow full-frame OCR, SubVeil trains an ul
 
 ## Features
 
-* **Two-file portable Windows client**: Packages into a single `SubVeil.exe` — just place it beside `best.onnx` and launch.
-* **Universal screen-level masking**: Captures any monitor or player window (PotPlayer, mpv, Bilibili, YouTube, visual novels) without requiring external subtitle files.
-* **Flicker-free WGC + native Win32 overlay**: Uses Windows Graphics Capture (WGC + D3D11 GPU bottom-ROI cropping) and `WDA_EXCLUDEFROMCAPTURE` native Win32/GDI overlay tiles so the detector always sees clean underlying subtitles without self-occlusion flicker.
-* **DirectML GPU acceleration**: Runs ONNX Runtime DirectML on NVIDIA / AMD / Intel GPUs (~**6–7 ms/frame** and ~**167 MB VRAM** on RTX 3060), automatically selecting the discrete GPU on hybrid laptops and falling back to CPU when unavailable.
+* **Cross-platform ready out of the box (Windows + Android)**:
+  * **Windows**: Portable two-file `SubVeil.exe` + `best.onnx`;
+  * **Android**: Single ~23 MB APK with `best.onnx` bundled (Android 8.0 – Android 15+, portrait & fullscreen landscape).
+* **Universal screen-level masking**: Works across local players (PotPlayer, mpv, MX Player), Bilibili, YouTube, browsers, and visual-novel games without requiring external subtitle files.
+* **Flicker-free capture & true solid opacity**:
+  * Windows uses WGC + D3D11 GPU cropping and `WDA_EXCLUDEFROMCAPTURE` native Win32/GDI tiles;
+  * Android 14+ uses Single-App capture (automatically excluding overlays for zero flicker) paired with tight-fitted per-subtitle opaque floating tiles (avoiding Android 12+ / OEM anti-tapjacking forced translucency), with automatic fallback on Android 8–13.
+* **Hardware-accelerated low latency**:
+  * Windows: DirectML GPU (~**6–7 ms/frame**, ~**167 MB VRAM** on RTX 3060);
+  * Android: ONNX Runtime **XNNPACK (ARM NEON)** with clean CPU fallback.
 * **Bilingual-aware (`zh_sub` vs `other_sub`)**: Explicitly distinguishes Chinese from Japanese/English lines and clips mask bounds against `other_sub` so foreign subtitles remain uncovered.
 * **Progressive subtitle friendly**: Trained with anime full-line subtitles, progressively revealed visual-novel subtitles, and synthetic short (1–4 character) prefixes, paired with a causal streaming tracker and rightward lookahead smoothing.
-* **Flexible styling & controls**: Supports **Live Frosted Blur / Solid Dark / Debug Box**, custom **1–60 FPS** detection rate input, global `Ctrl + Shift + H` toggle, and hold-`Alt` temporary peek.
+* **Flexible styling & controls**: Supports **Live Frosted Blur / Solid Dark / Debug Box**, custom **1–60 FPS** input; Windows offers global `Ctrl + Shift + H` and hold-`Alt` peek, while Android offers **direct press-and-hold peek on the mask bar / edge floating pill** and a **Quick Settings Tile**.
 
 ## Model Performance
 
@@ -67,21 +73,25 @@ SubVeil/
 │   ├── stream_tracker.py  # Causal streaming tracker & foreign-subtitle clipping
 │   ├── video_infer.py     # Offline streaming video validation script
 │   └── requirements.txt
-└── desktop/               # Windows desktop real-time capture & masking client (.NET 7 / WPF + Win32)
-    ├── Core/              # WGC capturer, DirectML detector, stream tracker, settings
-    ├── UI/                # Control panel, flicker-free native overlay, system tray
-    └── build_release.ps1  # Single-file SubVeil.exe release script
+├── desktop/               # Windows desktop real-time capture & masking client (.NET 7 / WPF + Win32)
+│   ├── Core/              # WGC capturer, DirectML detector, stream tracker, settings
+│   ├── UI/                # Control panel, flicker-free native overlay, system tray
+│   └── build_release.ps1  # Single-file SubVeil.exe release script
+└── android/               # Android mobile real-time capture & masking client (Kotlin / Jetpack Compose)
+    ├── app/src/main/      # ONNX Runtime (XNNPACK), tracker, tight opaque tiles, floating pill & QS tile
+    └── build_release.ps1  # Unit tests + Release APK build script
 ```
 
 ## Quick Start
 
-1. **Download prebuilt release (recommended)**: Grab the latest archive from [Releases](https://github.com/KaguraChen/SubVeil/releases) (includes `SubVeil.exe` and `best.onnx`), extract both into the same folder, and launch `SubVeil.exe` (requires [.NET 7 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/7.0) on Windows).
-2. **Build desktop client from source**: See [desktop/README_en.md](desktop/README_en.md).
-3. **Prepare a custom dataset**: See [data/README_en.md](data/README_en.md).
-4. **Train & export the model**: See [training/README_en.md](training/README_en.md).
+1. **Download prebuilt release (recommended)**: Grab the latest binaries from [Releases](https://github.com/KaguraChen/SubVeil/releases):
+   - **Windows**: Download `SubVeil-v1.1.0-win-x64.zip` (`SubVeil.exe` + `best.onnx`), extract together, and launch (requires [.NET 7 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/7.0)).
+   - **Android**: Install `SubVeil-android-v1.1.0.apk` (model bundled); on Android 14+, choose "A single app" in the system share dialog for zero-flicker masking.
+2. **Build desktop / Android from source**: See [desktop/README_en.md](desktop/README_en.md) and [android/README_en.md](android/README_en.md).
+3. **Prepare dataset & train**: See [data/README_en.md](data/README_en.md) and [training/README_en.md](training/README_en.md).
 
 ---
 
 ## Acknowledgements
 
-This project — including data preparation, model training, causal streaming tracking, and the Windows desktop client — was developed with assistance from **Gemini**.
+This project — including data preparation, model training, causal streaming tracking, and both the Windows and Android clients — was developed with assistance from **Gemini**.

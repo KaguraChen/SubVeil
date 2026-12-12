@@ -1,7 +1,7 @@
 # SubVeil
 
 <p align="center">
-  <b>面向外语听力训练的实时中文字幕自动检测与流式跟随遮挡工具。</b><br/>
+  <b>面向外语听力训练的实时中文字幕自动检测与流式跟随遮挡工具（Windows + Android）。</b><br/>
   <b>简体中文</b> | <a href="README_en.md">English</a>
 </p>
 
@@ -33,13 +33,19 @@
 
 ## 核心特性
 
-* **极简双文件桌面端**：Windows 客户端打包为单个 `SubVeil.exe`，与 `best.onnx` 放同目录即可双击运行。
-* **全平台画面通用**：直接捕获屏幕或指定播放器窗口（PotPlayer、mpv、B 站、YouTube、游戏剧情等），不依赖外挂字幕文件。
-* **无闪烁 WGC 透视捕获**：基于 Windows Graphics Capture（WGC + D3D11 GPU 裁剪）与 `WDA_EXCLUDEFROMCAPTURE` 原生 Win32/GDI 遮罩层，截屏自动穿透遮罩本身，避免自遮挡闪烁。
-* **DirectML GPU 硬件加速**：支持 NVIDIA / AMD / Intel 显卡加速（RTX 3060 实测约 **6~7 ms / 帧**，显存占用约 **167 MB**），双显卡笔记本自动优先调用独显，无 GPU 自动回退 CPU。
+* **跨端开箱即用（Windows + Android）**：
+  * **Windows 桌面端**：单文件 `SubVeil.exe` + `best.onnx` 放同目录即开即用；
+  * **Android 手机端**：单个 `23 MB` 安装包（已内置 `best.onnx`），兼容 Android 8.0 ~ Android 15+，横竖屏与挖孔屏自适应。
+* **全平台画面通用**：直接捕获屏幕或指定播放器/应用（PotPlayer、mpv、MX Player、B 站、YouTube、游戏剧情等），不依赖外挂字幕文件。
+* **无闪烁透视捕获与实心遮罩**：
+  * Windows 基于 WGC + D3D11 GPU 裁剪与 `WDA_EXCLUDEFROMCAPTURE` 原生遮罩层；
+  * Android 14+ 支持「单应用捕获」天然过滤悬浮层实现零闪烁，配合紧贴字幕的独立实心贴片池（绕过系统防劫持强制半透明限制），Android 8~13 自动启用全屏兼容模式。
+* **硬件加速低延迟**：
+  * Windows 支持 DirectML GPU 加速（RTX 3060 实测约 **6~7 ms / 帧**，显存约 **167 MB**）；
+  * Android 支持 ONNX Runtime **XNNPACK（ARM NEON）** 硬件加速，自动回退 CPU。
 * **双语精准避让**：显式区分 `zh_sub` 与 `other_sub`，并在流式跟踪阶段对外文字幕区域做边界裁剪，确保只遮中文、不压日/英文字幕。
 * **逐字渐出跟随**：训练集涵盖动漫整句字幕、视觉小说/游戏逐字渐出字幕与 1~4 字短字幕合成样本，配合因果流式跟踪与向右生长前瞻平滑，跟随扩展流畅稳定。
-* **丰富遮罩与便捷交互**：支持**毛玻璃实时模糊 / 纯色遮罩 / 绿框调试**三种样式、手动输入 **1~60 FPS** 检测帧率、`Ctrl + Shift + H` 全局开关与按住 `Alt` 临时透视偷看。
+* **丰富遮罩与便捷交互**：支持**毛玻璃实时模糊 / 纯色遮罩 / 绿框调试**三种样式、手动输入 **1~60 FPS** 检测帧率；桌面端支持 `Ctrl + Shift + H` 开关与按住 `Alt` 透视偷看，手机端支持**直接长按遮罩条 / 边缘悬浮球偷看**与**下拉快捷磁贴**。
 
 ## 模型指标
 
@@ -67,21 +73,25 @@ SubVeil/
 │   ├── stream_tracker.py  # 因果流式字幕跟踪与外文避让裁剪
 │   ├── video_infer.py     # 离线视频流标注验证脚本
 │   └── requirements.txt
-└── desktop/               # Windows 桌面端实时截屏与遮挡客户端（.NET 7 / WPF + Win32）
-    ├── Core/              # WGC 捕获、DirectML 推理、因果流式跟踪、配置持久化
-    ├── UI/                # 主控面板、无闪烁原生遮罩层、系统托盘
-    └── build_release.ps1  # 一键打包单文件 SubVeil.exe
+├── desktop/               # Windows 桌面端实时截屏与遮挡客户端（.NET 7 / WPF + Win32）
+│   ├── Core/              # WGC 捕获、DirectML 推理、因果流式跟踪、配置持久化
+│   ├── UI/                # 主控面板、无闪烁原生遮罩层、系统托盘
+│   └── build_release.ps1  # 一键打包单文件 SubVeil.exe
+└── android/               # Android 手机端实时截屏与遮挡客户端（Kotlin / Jetpack Compose）
+    ├── app/src/main/      # ONNX Runtime (XNNPACK)、因果跟踪、独立实心贴片遮罩、悬浮球与快捷磁贴
+    └── build_release.ps1  # 一键运行单测并打包 Release APK
 ```
 
 ## 快速开始
 
-1. **直接下载使用（推荐）**：前往 [Releases](https://github.com/KaguraChen/SubVeil/releases) 下载压缩包（内含 `SubVeil.exe` 与 `best.onnx`），解压到同一目录后双击 `SubVeil.exe` 即可运行（Windows 需安装 [.NET 7 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/7.0)）。
-2. **从源码编译桌面端**：参考 [desktop/README.md](desktop/README.md)。
-3. **准备自定义数据集**：参考 [data/README.md](data/README.md)。
-4. **自行训练与导出模型**：参考 [training/README.md](training/README.md)。
+1. **直接下载使用（推荐）**：前往 [Releases](https://github.com/KaguraChen/SubVeil/releases) 下载对应平台安装包：
+   - **Windows**：下载 `SubVeil-v1.1.0-win-x64.zip`（内含 `SubVeil.exe` 与 `best.onnx`），解压到同一目录双击运行（需安装 [.NET 7 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/7.0)）。
+   - **Android**：下载 `SubVeil-android-v1.1.0.apk`（已内置模型）直接安装；Android 14+ 推荐在共享弹窗中选择「单个应用」以启用零闪烁模式。
+2. **从源码编译桌面端 / 安卓端**：分别参考 [desktop/README.md](desktop/README.md) 与 [android/README.md](android/README.md)。
+3. **准备自定义数据集与训练模型**：分别参考 [data/README.md](data/README.md) 与 [training/README.md](training/README.md)。
 
 ---
 
 ## 致谢
 
-本项目的数据处理、模型训练调优、流式跟踪算法与 Windows 桌面客户端开发过程均由 **Gemini** 协助完成。
+本项目的数据处理、模型训练调优、流式跟踪算法以及 Windows / Android 双端客户端开发过程均由 **Gemini** 协助完成。
