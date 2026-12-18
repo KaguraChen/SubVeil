@@ -50,9 +50,13 @@
             </Border>
         </Grid>
 
-        <!-- Row 1: Primary Toggle Action -->
+        <!-- Row 1: Primary Toggle Action + Offline Video Entry -->
         <Grid Grid.Row="1" Margin="0,0,0,10">
-            <Button x:Name="ToggleRunButton" Height="38" Cursor="Hand" Click="ToggleRunButton_Click">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Button x:Name="ToggleRunButton" Grid.Column="0" Height="38" Cursor="Hand" Click="ToggleRunButton_Click">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="btnBd" Background="{TemplateBinding Background}" CornerRadius="8">
@@ -73,11 +77,22 @@
                 </Button.Background>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Path x:Name="ToggleIcon" Data="M 0 0 L 9 5.5 L 0 11 Z" Fill="#FFFFFF"
-                          Width="9" Height="11" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                          Width="9" Height="11" Margin="0,0,8,0" VerticalAlignment="Center"/>
                     <TextBlock x:Name="ToggleButtonText" Text="开始实时遮挡" FontSize="13.5"
                                FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
-                    <TextBlock Text="Ctrl+Shift+H" FontSize="11" Foreground="#D4F5F1"
-                               Margin="10,1,0,0" VerticalAlignment="Center" Opacity="0.85"/>
+                    <TextBlock Text="Ctrl+Shift+H" FontSize="10.5" Foreground="#D4F5F1"
+                               Margin="8,1,0,0" VerticalAlignment="Center" Opacity="0.85"/>
+                </StackPanel>
+            </Button>
+
+            <Button x:Name="OpenVideoStudioButton" Grid.Column="1" Height="38" Padding="11,0" Margin="8,0,0,0"
+                    Style="{StaticResource SubtleButton}" ToolTip="选择本地视频进行遮挡预览、片段测试与完整导出"
+                    Click="OpenVideoStudio_Click">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Path Data="M 1 2 H 13 V 11 H 1 Z M 4 2 V 11 M 10 2 V 11 M 1 5 H 4 M 1 8 H 4 M 10 5 H 13 M 10 8 H 13"
+                          Stroke="{StaticResource TextSecondary}" StrokeThickness="1.2"
+                          Width="13" Height="11" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="视频处理" FontSize="12" VerticalAlignment="Center"/>
                 </StackPanel>
             </Button>
         </Grid>

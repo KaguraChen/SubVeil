@@ -34,8 +34,13 @@ Instead of static manual blur boxes or slow full-frame OCR, SubVeil trains an ul
 ## Features
 
 * **Cross-platform ready out of the box (Windows + Android)**:
-  * **Windows**: Portable two-file `SubVeil.exe` + `best.onnx`;
-  * **Android**: Single ~23 MB APK with `best.onnx` bundled (Android 8.0 – Android 15+, portrait & fullscreen landscape).
+  * **Windows (Full · With Offline Video Processing)**: Portable `SubVeil.exe` + `best.onnx` with real-time screen masking **plus** an offline video studio (live frame preview, clip test & bitrate-preserving full export);
+  * **Windows (Live-Only)**: Lightweight real-time screen/window masking only — no FFmpeg required;
+  * **Android (Live-Only)**: Single ~23 MB APK with `best.onnx` bundled (Android 8.0 – Android 15+, portrait & fullscreen landscape).
+* **Offline Video Masking Studio (Windows Full Edition)**:
+  * Drag and drop local `MP4 / MKV / MOV / AVI / WebM` videos, scrub any timestamp for instant live preview (Masked / Split Compare / Original);
+  * Render and play short **test clips** (`5s / 10s / 15s / 30s`) before committing to full-video processing;
+  * Matches source codec (H.264 / HEVC) and bitrate, accelerates with **NVENC**, and stream-copies audio losslessly (`-c:a copy`) to preserve original file size and quality.
 * **Universal screen-level masking**: Works across local players (PotPlayer, mpv, MX Player), Bilibili, YouTube, browsers, and visual-novel games without requiring external subtitle files.
 * **Flicker-free capture & true solid opacity**:
   * Windows uses WGC + D3D11 GPU cropping and `WDA_EXCLUDEFROMCAPTURE` native Win32/GDI tiles;
@@ -84,9 +89,11 @@ SubVeil/
 
 ## Quick Start
 
-1. **Download prebuilt release (recommended)**: Grab the latest binaries from [Releases](https://github.com/KaguraChen/SubVeil/releases):
-   - **Windows**: Download `SubVeil-v1.1.0-win-x64.zip` (`SubVeil.exe` + `best.onnx`), extract together, and launch (requires [.NET 7 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/7.0)).
-   - **Android**: Install `SubVeil-android-v1.1.0.apk` (model bundled); on Android 14+, choose "A single app" in the system share dialog for zero-flicker masking.
+1. **Download prebuilt release (recommended)**: Grab the edition you need from [Releases](https://github.com/KaguraChen/SubVeil/releases):
+   - **Windows Full (With Offline Video Processing)**: `SubVeil-v1.2.0-win-x64-with-video.zip` (`SubVeil.exe` + `best.onnx`; requires [.NET 7 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/7.0), plus `ffmpeg`/`ffprobe` in PATH or beside the exe for offline video export).
+   - **Windows Live-Only (No Offline Video Processing)**: `SubVeil-v1.2.0-win-x64-live-only.zip` (`SubVeil.exe` + `best.onnx`; real-time screen masking only, no FFmpeg needed).
+   - **Android (Live-Only)**: `SubVeil-v1.2.0-android-live-only.apk` (model bundled); on Android 14+, choose "A single app" in the system share dialog for zero-flicker masking.
+   - **Standalone Model Weights**: `SubVeil-v1.2.0-yolo11n-best.onnx` for building from source or custom integration.
 2. **Build desktop / Android from source**: See [desktop/README_en.md](desktop/README_en.md) and [android/README_en.md](android/README_en.md).
 3. **Prepare dataset & train**: See [data/README_en.md](data/README_en.md) and [training/README_en.md](training/README_en.md).
 

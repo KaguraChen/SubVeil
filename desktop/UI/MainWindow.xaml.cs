@@ -203,6 +203,26 @@ public partial class MainWindow : Window
         await ToggleRunningAsync();
     }
 
+    private VideoProcessWindow? _videoWindow;
+
+    private void OpenVideoStudio_Click(object sender, RoutedEventArgs e)
+    {
+        if (_videoWindow != null && _videoWindow.IsVisible)
+        {
+            _videoWindow.Activate();
+            return;
+        }
+        _videoWindow = new VideoProcessWindow(_settings) { Owner = this };
+        _videoWindow.Closed += (_, _) =>
+        {
+            _videoWindow = null;
+            _uiReady = false;
+            ApplySettingsToUi();
+            _uiReady = true;
+        };
+        _videoWindow.Show();
+    }
+
     private async Task ToggleRunningAsync()
     {
         if (_isInitializing) return;
