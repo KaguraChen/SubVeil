@@ -46,6 +46,15 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        // Optional CLI video pipeline self-test: SubVeil.exe --selftest-video <in.mp4> <startSec> <durSec> <out.mp4>
+        if (e.Args.Length >= 5 && e.Args[0] == "--selftest-video")
+        {
+            RunVideoSelfTest(e.Args[1], double.Parse(e.Args[2], System.Globalization.CultureInfo.InvariantCulture),
+                double.Parse(e.Args[3], System.Globalization.CultureInfo.InvariantCulture), e.Args[4]);
+            Shutdown(0);
+            return;
+        }
+
         base.OnStartup(e);
         var win = new MainWindow();
         MainWindow = win;
@@ -81,5 +90,31 @@ public partial class App : System.Windows.Application
         foreach (var b in boxes)
             log += $"  cls={b.ClassId} conf={b.Conf:F3} box=[{b.X1:F1}, {b.Y1:F1}, {b.X2:F1}, {b.Y2:F1}]\n";
         File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "selftest_out.txt"), log);
+    }
+
+    private static void RunVideoSelfTest(string inPath, double startSec, double durSec, string outPath)
+    {
+        try
+        {
+            string log = Task.Run(async () =>
+            {
+                var settings = AppSettings.Load();
+                var proc = new VideoProcessor();
+                var meta = await proc.ProbeAsync(inPath);
+                using var det = new SubtitleDetector(settings.ModelPath, useGpu: true);
+                var res = await proc.ProcessVideoAsync(meta, outPath, det, settings, startSec, durSec);
+                var outMeta = await proc.ProbeAsync(outPath);
+                return
+                    $"VIDEO_SELFTEST ok=True dev=[{det.ProviderLabel}] enc=[{res.EncoderLabel}]\n" +
+                    $"  SRC: {meta.Width}x{meta.Height} {meta.Fps:F2}fps {meta.VideoCodec} vbr={meta.VideoBitrateBps / 1000}kbps audio={meta.AudioSummary}\n" +
+                    $"  OUT: {outMeta.Width}x{outMeta.Height} {outMeta.Fps:F2}fps {outMeta.VideoCodec} vbr={outMeta.VideoBitrateBps / 1000}kbps audio={outMeta.AudioSummary}\n" +
+                    $"  FRAMES={res.TotalFrames} ELAPSED={res.ElapsedSeconds:F2}s SPEED={(durSec / Math.Max(0.01, res.ElapsedSeconds)):F2}x OUT_SIZE={VideoMetadata.FormatBytes(res.OutputSizeBytes)}\n";
+            }).GetAwaiter().GetResult();
+            File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "selftest_video.txt"), log);
+        }
+        catch (Exception ex)
+        {
+            File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "selftest_video.txt"), $"VIDEO_SELFTEST ok=False err={ex}\n");
+        }
     }
 }

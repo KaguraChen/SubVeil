@@ -36,6 +36,7 @@ public sealed class AppSettings
     public bool ProgressiveLookahead { get; set; } = true;
     public PeekKeyOption PeekKey { get; set; } = PeekKeyOption.Alt;
     public bool MinimizeToTray { get; set; } = true;
+    public string FfmpegDir { get; set; } = string.Empty;
 
     private static string SettingsFilePath
     {
