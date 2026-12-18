@@ -30,7 +30,7 @@ Windows desktop client for real-time Chinese subtitle detection and progressive 
   * Click **Video Processing** from the main panel to open the studio window (supports drag-and-drop MP4 / MKV / MOV / AVI / WebM).
   * Scrub any timestamp for **instant live frame preview** (Masked / Split Compare / Original) — adjusting blur strength, opacity, color, corner radius, or bottom ROI refreshes in milliseconds.
   * Render and play short **test clips** (`5s / 10s / 15s / 30s` from any start time) to verify dynamic tracking before full export.
-  * Full export matches the source codec (H.264 / HEVC) and bitrate, accelerates with **NVENC** when available, and stream-copies audio losslessly (`-c:a copy`) to keep output size and quality consistent with the original (requires `ffmpeg` / `ffprobe` in `PATH` or beside `SubVeil.exe`).
+  * Full export matches the source codec (H.264 / HEVC) and bitrate, accelerates with **NVENC** when available, and stream-copies audio losslessly (`-c:a copy`) to keep output size and quality consistent with the original. If FFmpeg is not installed, live screen masking continues to work normally, and Video Processing offers a **one-click built-in FFmpeg installer** into the local app folder.
 
 ## Build from Source
 

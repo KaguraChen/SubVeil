@@ -34,10 +34,9 @@
 ## 核心特性
 
 * **跨端开箱即用（Windows + Android）**：
-  * **Windows 桌面端（完整版 · 含离线视频处理）**：单文件 `SubVeil.exe` + `best.onnx`，支持实时屏幕遮挡 + **离线视频预览、片段动态测试与原码率完整视频导出**；
-  * **Windows 桌面端（纯实时版）**：仅保留实时屏幕/窗口遮挡，无需 FFmpeg；
-  * **Android 手机端（实时遮挡）**：单个 `23 MB` 安装包（已内置 `best.onnx`），兼容 Android 8.0 ~ Android 15+，横竖屏与挖孔屏自适应。
-* **离线视频处理工作台（Windows 完整版）**：
+  * **Windows 桌面端**：单文件 `SubVeil.exe` + `best.onnx` 放同目录即开即用，同时内置**实时屏幕遮挡**与**离线视频处理工作台**；
+  * **Android 手机端**：单个 `23 MB` 安装包（已内置 `best.onnx`），兼容 Android 8.0 ~ Android 15+，横竖屏与挖孔屏自适应。
+* **离线视频处理工作台（Windows 端）**：
   * 支持拖入 `MP4 / MKV / MOV / AVI / WebM` 等本地视频，拖动时间轴毫秒级实时预览遮挡效果（支持「遮挡效果 / 左右对比 / 原画面」切换）；
   * 支持任选起点与时长（5s / 10s / 15s / 30s）**先导出短片段播放验看动态效果**，满意后再处理完整视频；
   * 自动匹配源视频编码（H.264 / HEVC）与目标码率、优先 **NVENC** 硬件编码、音轨无损直拷（`-c:a copy`），保证输出体积与画质基本不变。
@@ -89,10 +88,9 @@ SubVeil/
 
 ## 快速开始
 
-1. **直接下载使用（推荐）**：前往 [Releases](https://github.com/KaguraChen/SubVeil/releases) 按需选择对应版本：
-   - **Windows 完整版（含离线视频处理）**：下载 `SubVeil-v1.2.0-win-x64-with-video.zip`（含 `SubVeil.exe` + `best.onnx`），解压到同一目录运行（需 [.NET 7 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/7.0)；使用离线视频处理需系统 PATH 或同目录存在 `ffmpeg` / `ffprobe`）。
-   - **Windows 纯实时版（不含离线视频处理）**：下载 `SubVeil-v1.2.0-win-x64-live-only.zip`（含 `SubVeil.exe` + `best.onnx`），仅做实时屏幕遮挡，无需 FFmpeg。
-   - **Android 手机版（仅实时遮挡）**：下载 `SubVeil-v1.2.0-android-live-only.apk`（已内置模型）直接安装；Android 14+ 推荐在共享弹窗中选择「单个应用」以启用零闪烁模式。
+1. **直接下载使用（推荐）**：前往 [Releases](https://github.com/KaguraChen/SubVeil/releases) 下载对应平台版本：
+   - **Windows 桌面端**：下载 `SubVeil-v1.2.0-win-x64.zip`（含 `SubVeil.exe` + `best.onnx`），解压到同一目录双击运行（需 [.NET 7 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/7.0)）。仅做实时屏幕遮挡**无需 FFmpeg**；使用「视频处理」时若本机未装 FFmpeg，软件会自动提示并支持**一键内置安装到程序本地目录**或手动指定路径。
+   - **Android 手机端**：下载 `SubVeil-v1.2.0-android.apk`（已内置模型，支持实时遮挡）直接安装；Android 14+ 推荐在共享弹窗中选择「单个应用」以启用零闪烁模式。
    - **独立模型权重**：下载 `SubVeil-v1.2.0-yolo11n-best.onnx` 用于自行编译或二次开发。
 2. **从源码编译桌面端 / 安卓端**：分别参考 [desktop/README.md](desktop/README.md) 与 [android/README.md](android/README.md)。
 3. **准备自定义数据集与训练模型**：分别参考 [data/README.md](data/README.md) 与 [training/README.md](training/README.md)。

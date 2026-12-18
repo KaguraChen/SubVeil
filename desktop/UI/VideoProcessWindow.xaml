@@ -15,11 +15,78 @@
     <Grid Margin="14,12,14,14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Row 0: Source Video Header Bar -->
-        <Border Grid.Row="0" Style="{StaticResource SectionCard}" Margin="0,0,0,10" Padding="12,9">
+        <!-- Row 0: Missing FFmpeg Inline Notice + One-Click Built-In Installer (hidden when FFmpeg is ready) -->
+        <Border x:Name="FfmpegMissingBanner" Grid.Row="0" Visibility="Collapsed"
+                Background="#221E18" BorderBrush="#59482A" BorderThickness="1"
+                CornerRadius="9" Padding="12,10" Margin="0,0,0,10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="未检测到 FFmpeg 组件（实时屏幕遮挡不受影响，仅离线视频处理需要）"
+                                   FontSize="12.5" FontWeight="SemiBold" Foreground="#F0C674"/>
+                        <TextBlock x:Name="FfmpegInstallStatusText"
+                                   Text="你可以一键内置安装到程序本地目录，或手动指定电脑中已安装的 ffmpeg.exe，也可自行安装到系统 PATH。"
+                                   FontSize="11" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="InstallFfmpegButton" Height="28" Padding="12,0" Cursor="Hand"
+                                Click="InstallFfmpeg_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                            CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="bd" Property="Opacity" Value="0.9"/>
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter TargetName="bd" Property="Opacity" Value="0.45"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <Button.Background>
+                                <SolidColorBrush Color="{StaticResource AccentColor}"/>
+                            </Button.Background>
+                            <TextBlock x:Name="InstallFfmpegBtnText" Text="一键内置安装"
+                                       FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+                        </Button>
+                        <Button x:Name="LocateFfmpegButton" Content="选择本地 ffmpeg"
+                                Style="{StaticResource SubtleButton}" Height="28" Padding="10,0" Margin="6,0,0,0"
+                                Click="LocateFfmpeg_Click"/>
+                        <Button x:Name="OpenFfmpegDocsButton" Content="官网下载"
+                                Style="{StaticResource SubtleButton}" Height="28" Padding="9,0" Margin="6,0,0,0"
+                                ToolTip="打开 FFmpeg 官方下载页（或运行 winget install Gyan.FFmpeg）"
+                                Click="OpenFfmpegDocs_Click"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Built-in download progress bar -->
+                <Grid x:Name="FfmpegProgressRow" Grid.Row="1" Height="5" Margin="0,8,0,0" Visibility="Collapsed">
+                    <Border Background="#2D271E" CornerRadius="2.5"/>
+                    <Border x:Name="FfmpegProgressFill" Background="{StaticResource AccentBrush}"
+                            CornerRadius="2.5" HorizontalAlignment="Left" Width="0"/>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- Row 1: Source Video Header Bar -->
+        <Border Grid.Row="1" Style="{StaticResource SectionCard}" Margin="0,0,0,10" Padding="12,9">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -38,8 +105,8 @@
             </Grid>
         </Border>
 
-        <!-- Row 1: Two-column Studio Workspace -->
-        <Grid Grid.Row="1">
+        <!-- Row 2: Two-column Studio Workspace -->
+        <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="12"/>

@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
+using System.Net.Http;
 using System.Text.Json;
 
 namespace SubVeil.Core;
@@ -383,23 +385,57 @@ public static class VideoMaskRenderer
 /// </summary>
 public sealed class VideoProcessor
 {
-    public string? FfmpegPath { get; }
-    public string? FfprobePath { get; }
+    public const string OfficialFfmpegPageUrl = "https://www.gyan.dev/ffmpeg/builds/";
+    private static readonly string[] FfmpegDownloadUrls =
+    {
+        "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",
+        "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip",
+    };
+
+    public string? FfmpegPath { get; private set; }
+    public string? FfprobePath { get; private set; }
     public bool IsFfmpegAvailable => !string.IsNullOrEmpty(FfmpegPath) && !string.IsNullOrEmpty(FfprobePath);
 
     private bool? _h264NvencOk;
     private bool? _hevcNvencOk;
 
-    public VideoProcessor()
+    public VideoProcessor(string? preferredDir = null)
     {
-        FfmpegPath = LocateBinary("ffmpeg.exe");
-        FfprobePath = LocateBinary("ffprobe.exe");
+        RefreshFfmpegPaths(preferredDir);
     }
 
-    private static string? LocateBinary(string exeName)
+    public void RefreshFfmpegPaths(string? preferredDir = null)
     {
-        string local = Path.Combine(AppContext.BaseDirectory, exeName);
-        if (File.Exists(local)) return local;
+        FfmpegPath = LocateBinary("ffmpeg.exe", preferredDir);
+        FfprobePath = LocateBinary("ffprobe.exe", preferredDir);
+        _h264NvencOk = null;
+        _hevcNvencOk = null;
+    }
+
+    private static string? LocateBinary(string exeName, string? preferredDir)
+    {
+        var candidates = new List<string>();
+        if (!string.IsNullOrWhiteSpace(preferredDir))
+        {
+            candidates.Add(Path.Combine(preferredDir, exeName));
+            candidates.Add(Path.Combine(preferredDir, "bin", exeName));
+        }
+
+        // Portable local directories beside SubVeil.exe
+        candidates.Add(Path.Combine(AppContext.BaseDirectory, "ffmpeg", "bin", exeName));
+        candidates.Add(Path.Combine(AppContext.BaseDirectory, "ffmpeg", exeName));
+        candidates.Add(Path.Combine(AppContext.BaseDirectory, exeName));
+
+        // User-local built-in fallback install directory
+        string localAppFfmpeg = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "SubVeil", "ffmpeg", "bin", exeName);
+        candidates.Add(localAppFfmpeg);
+
+        foreach (string c in candidates)
+        {
+            if (File.Exists(c)) return c;
+        }
 
         string? pathEnv = Environment.GetEnvironmentVariable("PATH");
         if (!string.IsNullOrWhiteSpace(pathEnv))
@@ -424,6 +460,147 @@ public sealed class VideoProcessor
             if (File.Exists(candidate)) return candidate;
         }
         return null;
+    }
+
+    public static string ResolveLocalInstallDir()
+    {
+        string besideExe = Path.Combine(AppContext.BaseDirectory, "ffmpeg", "bin");
+        try
+        {
+            Directory.CreateDirectory(besideExe);
+            string probe = Path.Combine(besideExe, ".write_test");
+            File.WriteAllText(probe, "ok");
+            File.Delete(probe);
+            return besideExe;
+        }
+        catch
+        {
+            string fallback = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "SubVeil", "ffmpeg", "bin");
+            Directory.CreateDirectory(fallback);
+            return fallback;
+        }
+    }
+
+    /// <summary>
+    /// Downloads official Windows FFmpeg essentials zip and extracts only ffmpeg.exe + ffprobe.exe
+    /// into a local directory beside SubVeil.exe (or %LocalAppData%\SubVeil\ffmpeg\bin if read-only).
+    /// </summary>
+    public async Task<string> InstallFfmpegLocallyAsync(
+        IProgress<(double Percent, string Status)>? progress = null,
+        CancellationToken ct = default)
+    {
+        string targetDir = ResolveLocalInstallDir();
+        string tempZip = Path.Combine(Path.GetTempPath(), $"subveil_ffmpeg_{Guid.NewGuid():N}.zip");
+
+        using var handler = new HttpClientHandler { AllowAutoRedirect = true };
+        using var http = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(15) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("SubVeil/1.2.0");
+
+        Exception? lastError = null;
+        bool downloaded = false;
+
+        try
+        {
+            for (int i = 0; i < FfmpegDownloadUrls.Length && !downloaded; i++)
+            {
+                string url = FfmpegDownloadUrls[i];
+                try
+                {
+                    progress?.Report((0.0, i == 0 ? "正在连接官方 FFmpeg 下载源..." : "主源连接失败，正在尝试备用 GitHub 源..."));
+                    using var resp = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+                    resp.EnsureSuccessStatusCode();
+
+                    long totalBytes = resp.Content.Headers.ContentLength ?? -1L;
+                    await using var src = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+                    await using var dst = new FileStream(tempZip, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true);
+
+                    var buf = new byte[81920];
+                    long readTotal = 0;
+                    var sw = Stopwatch.StartNew();
+                    long lastRep = 0;
+
+                    while (true)
+                    {
+                        int n = await src.ReadAsync(buf, 0, buf.Length, ct).ConfigureAwait(false);
+                        if (n <= 0) break;
+                        await dst.WriteAsync(buf, 0, n, ct).ConfigureAwait(false);
+                        readTotal += n;
+
+                        long ms = sw.ElapsedMilliseconds;
+                        if (ms - lastRep >= 150)
+                        {
+                            lastRep = ms;
+                            double mbDone = readTotal / (1024.0 * 1024.0);
+                            double speed = mbDone / Math.Max(0.1, ms / 1000.0);
+                            if (totalBytes > 0)
+                            {
+                                double pct = Math.Clamp(readTotal * 92.0 / totalBytes, 0.0, 92.0);
+                                double mbTotal = totalBytes / (1024.0 * 1024.0);
+                                progress?.Report((pct, $"正在下载 FFmpeg：{mbDone:F1} / {mbTotal:F1} MB（{speed:F1} MB/s）"));
+                            }
+                            else
+                            {
+                                progress?.Report((45.0, $"正在下载 FFmpeg：已下载 {mbDone:F1} MB（{speed:F1} MB/s）"));
+                            }
+                        }
+                    }
+
+                    downloaded = true;
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    lastError = ex;
+                    if (File.Exists(tempZip)) { try { File.Delete(tempZip); } catch { } }
+                }
+            }
+
+            if (!downloaded)
+                throw new InvalidOperationException($"FFmpeg 下载失败：{lastError?.Message ?? "请检查网络连接或手动安装。"}");
+
+            progress?.Report((94.0, "下载完成，正在解压 ffmpeg.exe 与 ffprobe.exe 到本地目录..."));
+
+            bool gotFfmpeg = false;
+            bool gotFfprobe = false;
+            await Task.Run(() =>
+            {
+                using var archive = ZipFile.OpenRead(tempZip);
+                foreach (var entry in archive.Entries)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    string name = entry.Name;
+                    if (name.Equals("ffmpeg.exe", StringComparison.OrdinalIgnoreCase))
+                    {
+                        entry.ExtractToFile(Path.Combine(targetDir, "ffmpeg.exe"), overwrite: true);
+                        gotFfmpeg = true;
+                    }
+                    else if (name.Equals("ffprobe.exe", StringComparison.OrdinalIgnoreCase))
+                    {
+                        entry.ExtractToFile(Path.Combine(targetDir, "ffprobe.exe"), overwrite: true);
+                        gotFfprobe = true;
+                    }
+                }
+            }, ct).ConfigureAwait(false);
+
+            if (!gotFfmpeg || !gotFfprobe)
+                throw new InvalidOperationException("下载包中未找到完整的 ffmpeg.exe / ffprobe.exe。");
+
+            RefreshFfmpegPaths(targetDir);
+            progress?.Report((100.0, $"FFmpeg 已安装到：{targetDir}"));
+            return targetDir;
+        }
+        finally
+        {
+            if (File.Exists(tempZip))
+            {
+                try { File.Delete(tempZip); } catch { }
+            }
+        }
     }
 
     public async Task<VideoMetadata> ProbeAsync(string videoPath, CancellationToken ct = default)

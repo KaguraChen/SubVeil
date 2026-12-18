@@ -13,7 +13,7 @@ namespace SubVeil.UI;
 public partial class VideoProcessWindow : Window
 {
     private readonly AppSettings _settings;
-    private readonly VideoProcessor _processor = new();
+    private readonly VideoProcessor _processor;
 
     private SubtitleDetector? _detector;
     private bool _detectorUseGpu;
@@ -30,15 +30,18 @@ public partial class VideoProcessWindow : Window
 
     private CancellationTokenSource? _seekCts;
     private CancellationTokenSource? _exportCts;
+    private CancellationTokenSource? _ffmpegInstallCts;
     private string? _lastClipPath;
     private string? _lastOutputPath;
     private bool _uiReady;
     private bool _isProcessing;
+    private bool _isInstallingFfmpeg;
 
     public VideoProcessWindow(AppSettings sharedSettings)
     {
         InitializeComponent();
         _settings = sharedSettings;
+        _processor = new VideoProcessor(_settings.FfmpegDir);
         Icon = TrayIconHelper.CreateWindowIconSource();
 
         SourceInitialized += (_, _) =>
@@ -50,14 +53,156 @@ public partial class VideoProcessWindow : Window
         {
             SyncControlsFromSettings();
             _uiReady = true;
-            if (!_processor.IsFfmpegAvailable)
-            {
-                ProgressStatusText.Text = "未检测到 ffmpeg / ffprobe：请安装 FFmpeg 到 PATH 或放到程序同目录";
-                ProgressStatusText.Foreground = (SolidColorBrush)FindResource("DangerBrush");
-            }
+            RefreshFfmpegBanner();
         };
         Closing += VideoProcessWindow_Closing;
     }
+
+    private void RefreshFfmpegBanner()
+    {
+        if (_processor.IsFfmpegAvailable)
+        {
+            FfmpegMissingBanner.Visibility = Visibility.Collapsed;
+            ProgressStatusText.Foreground = (SolidColorBrush)FindResource("TextSecondary");
+            if (_meta == null)
+                ProgressStatusText.Text = "先预览画面或生成测试片段，确认遮挡效果满意后再处理完整视频";
+        }
+        else
+        {
+            FfmpegMissingBanner.Visibility = Visibility.Visible;
+            ProgressStatusText.Text = "离线视频处理需要先配置 FFmpeg（可点击上方「一键内置安装」自动下载到本地目录）";
+            ProgressStatusText.Foreground = (SolidColorBrush)FindResource("TextSecondary");
+        }
+    }
+
+    private async Task<bool> EnsureFfmpegBeforeVideoActionAsync()
+    {
+        if (_processor.IsFfmpegAvailable) return true;
+        if (_isInstallingFfmpeg)
+        {
+            System.Windows.MessageBox.Show("正在后台下载并安装 FFmpeg，请稍候完成后再试。", "SubVeil", MessageBoxButton.OK, MessageBoxImage.Information);
+            return false;
+        }
+
+        var res = System.Windows.MessageBox.Show(
+            "当前未检测到 FFmpeg 组件（不影响实时屏幕遮挡，仅离线视频处理需要）。\n\n是否立即使用内置安装器将 FFmpeg 下载并解压到 SubVeil 本地目录？\n\n• 点击「是」：自动下载安装（约 115 MB）\n• 点击「否」：你也可以在上方横幅手动指定本地 ffmpeg.exe 或自行安装",
+            "SubVeil · 需要 FFmpeg",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Information);
+
+        if (res == MessageBoxResult.Yes)
+        {
+            await RunBuiltInFfmpegInstallAsync();
+            return _processor.IsFfmpegAvailable;
+        }
+        return false;
+    }
+
+    private async void InstallFfmpeg_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isInstallingFfmpeg)
+        {
+            _ffmpegInstallCts?.Cancel();
+            return;
+        }
+        await RunBuiltInFfmpegInstallAsync();
+    }
+
+    private async Task RunBuiltInFfmpegInstallAsync()
+    {
+        if (_isInstallingFfmpeg) return;
+        _isInstallingFfmpeg = true;
+        _ffmpegInstallCts = new CancellationTokenSource();
+        var ct = _ffmpegInstallCts.Token;
+
+        InstallFfmpegButton.Background = (SolidColorBrush)FindResource("DangerBrush");
+        InstallFfmpegBtnText.Text = "取消下载";
+        LocateFfmpegButton.IsEnabled = false;
+        SelectVideoButton.IsEnabled = false;
+        FfmpegProgressRow.Visibility = Visibility.Visible;
+        SetFfmpegProgressRatio(0);
+
+        try
+        {
+            var prog = new Progress<(double Percent, string Status)>(p =>
+            {
+                SetFfmpegProgressRatio(p.Percent / 100.0);
+                FfmpegInstallStatusText.Text = p.Status;
+            });
+
+            string installedDir = await _processor.InstallFfmpegLocallyAsync(prog, ct);
+            _settings.FfmpegDir = installedDir;
+            _settings.Save();
+
+            RefreshFfmpegBanner();
+            ProgressStatusText.Text = $"FFmpeg 内置安装完成（{installedDir}），现在可以选择或拖入视频开始预览";
+        }
+        catch (OperationCanceledException)
+        {
+            FfmpegInstallStatusText.Text = "已取消内置安装，你可以稍后重试或手动指定本地 ffmpeg.exe。";
+            FfmpegProgressRow.Visibility = Visibility.Collapsed;
+        }
+        catch (Exception ex)
+        {
+            FfmpegInstallStatusText.Text = $"内置安装失败：{ex.Message}";
+            FfmpegProgressRow.Visibility = Visibility.Collapsed;
+            System.Windows.MessageBox.Show(
+                $"内置安装 FFmpeg 失败：{ex.Message}\n\n你也可以点击「官网下载」或运行 `winget install Gyan.FFmpeg` 手动安装。",
+                "SubVeil",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _isInstallingFfmpeg = false;
+            _ffmpegInstallCts?.Dispose();
+            _ffmpegInstallCts = null;
+            InstallFfmpegButton.Background = (SolidColorBrush)FindResource("AccentBrush");
+            InstallFfmpegBtnText.Text = "一键内置安装";
+            LocateFfmpegButton.IsEnabled = true;
+            SelectVideoButton.IsEnabled = true;
+        }
+    }
+
+    private void SetFfmpegProgressRatio(double ratio)
+    {
+        ratio = Math.Clamp(ratio, 0.0, 1.0);
+        if (FfmpegProgressFill.Parent is Grid g && g.ActualWidth > 0)
+            FfmpegProgressFill.Width = g.ActualWidth * ratio;
+    }
+
+    private void LocateFfmpeg_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "选择本机已安装的 ffmpeg.exe",
+            Filter = "ffmpeg.exe|ffmpeg.exe|可执行文件 (*.exe)|*.exe",
+        };
+        if (dlg.ShowDialog(this) != true) return;
+
+        string? dir = Path.GetDirectoryName(dlg.FileName);
+        if (string.IsNullOrWhiteSpace(dir)) return;
+
+        _processor.RefreshFfmpegPaths(dir);
+        if (_processor.IsFfmpegAvailable)
+        {
+            _settings.FfmpegDir = dir;
+            _settings.Save();
+            RefreshFfmpegBanner();
+            ProgressStatusText.Text = $"已关联本地 FFmpeg：{dir}";
+        }
+        else
+        {
+            System.Windows.MessageBox.Show(
+                "所选目录中需要同时包含 ffmpeg.exe 与 ffprobe.exe，请重新选择 FFmpeg 的 bin 目录。",
+                "SubVeil",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+    }
+
+    private void OpenFfmpegDocs_Click(object sender, RoutedEventArgs e) =>
+        OpenWithShell(VideoProcessor.OfficialFfmpegPageUrl);
 
     private void SyncControlsFromSettings()
     {
@@ -114,7 +259,8 @@ public partial class VideoProcessWindow : Window
 
     private async void SelectVideo_Click(object sender, RoutedEventArgs e)
     {
-        if (_isProcessing) return;
+        if (_isProcessing || _isInstallingFfmpeg) return;
+        if (!await EnsureFfmpegBeforeVideoActionAsync()) return;
         var dlg = new Microsoft.Win32.OpenFileDialog
         {
             Title = "选择要添加字幕遮挡的视频",
@@ -126,7 +272,7 @@ public partial class VideoProcessWindow : Window
 
     private void Window_DragOver(object sender, System.Windows.DragEventArgs e)
     {
-        if (!_isProcessing && e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
+        if (!_isProcessing && !_isInstallingFfmpeg && e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
         {
             e.Effects = System.Windows.DragDropEffects.Copy;
             e.Handled = true;
@@ -135,9 +281,12 @@ public partial class VideoProcessWindow : Window
 
     private async void Window_Drop(object sender, System.Windows.DragEventArgs e)
     {
-        if (_isProcessing || !e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop)) return;
+        if (_isProcessing || _isInstallingFfmpeg || !e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop)) return;
         if (e.Data.GetData(System.Windows.DataFormats.FileDrop) is string[] files && files.Length > 0)
+        {
+            if (!await EnsureFfmpegBeforeVideoActionAsync()) return;
             await LoadVideoAsync(files[0]);
+        }
     }
 
     private async Task LoadVideoAsync(string path)
@@ -648,15 +797,17 @@ public partial class VideoProcessWindow : Window
 
     private void VideoProcessWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
-        if (_isProcessing)
+        if (_isProcessing || _isInstallingFfmpeg)
         {
-            var r = System.Windows.MessageBox.Show("视频正在处理中，确定要取消并关闭吗？", "SubVeil", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            string msg = _isInstallingFfmpeg ? "正在下载安装 FFmpeg，确定要取消并关闭吗？" : "视频正在处理中，确定要取消并关闭吗？";
+            var r = System.Windows.MessageBox.Show(msg, "SubVeil", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (r != MessageBoxResult.Yes)
             {
                 e.Cancel = true;
                 return;
             }
             _exportCts?.Cancel();
+            _ffmpegInstallCts?.Cancel();
         }
         _seekCts?.Cancel();
         _detector?.Dispose();
